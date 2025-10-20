@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF--8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Feedback - Monthly</title>
+    <!-- Incluindo o Tailwind CSS para um design moderno e responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Incluindo a biblioteca Chart.js para os gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <style>
+        /* Estilos personalizados para uma aparência mais agradável */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .kpi-card {
+            transition: all 0.3s ease;
+        }
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .feedback-card {
+            background-color: #f9fafb;
+            border-left: 4px solid #3b82f6;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+        .feedback-card p {
+            font-style: italic;
+            color: #4b5563;
+        }
+    </style>
+    <!-- Importando a fonte Inter do Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div class="container mx-auto p-4 md:p-8">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-bold text-gray-900">Análise de Feedback do Monthly</h1>
+            <p class="text-lg text-gray-600 mt-2">Resultados consolidados com base nas respostas da equipe.</p>
+        </header>
+
+        <!-- Seção de KPIs (Indicadores Chave de Performance) -->
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mb-10">
+            <div class="kpi-card bg-white p-6 rounded-xl shadow-lg text-center">
+                <h3 class="text-gray-500 text-lg font-semibold">Nº de Respostas</h3>
+                <p id="totalResponses" class="text-4xl font-bold text-indigo-600 mt-2">0</p>
+            </div>
+            <div class="kpi-card bg-white p-6 rounded-xl shadow-lg text-center">
+                <h3 class="text-gray-500 text-lg font-semibold">Satisfação Geral</h3>
+                <p id="avgSatisfaction" class="text-4xl font-bold text-blue-600 mt-2">0.0</p>
+            </div>
+             <div class="kpi-card bg-white p-6 rounded-xl shadow-lg text-center col-span-2 md:col-span-1">
+                <h3 class="text-gray-500 text-lg font-semibold">Tema Mais Elogiado</h3>
+                <p id="topTheme" class="text-2xl font-bold text-green-600 mt-3">Partnership</p>
+            </div>
+        </div>
+        
+        <!-- Seção de Gráficos -->
+        <div class="bg-white p-6 rounded-xl shadow-lg mb-10">
+            <h3 class="text-2xl font-semibold mb-6 text-center text-gray-700">Médias de Avaliação por Apresentação</h3>
+            <div class="h-96">
+                 <canvas id="ratingsChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Seção de Feedbacks Qualitativos -->
+        <div>
+            <h2 class="text-3xl font-bold text-center mb-8 text-gray-800">O que a equipe disse</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Coluna: O que mais gostou? -->
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h3 class="text-xl font-semibold mb-4 text-green-700">Pontos Positivos</h3>
+                    <div id="positiveFeedback" class="space-y-3 max-h-96 overflow-y-auto"></div>
+                </div>
+                
+                <!-- Coluna: O que pode melhorar? -->
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h3 class="text-xl font-semibold mb-4 text-amber-700">Sugestões de Melhoria (Por Área)</h3>
+                    <div id="improvementFeedback" class="space-y-3 max-h-96 overflow-y-auto"></div>
+                </div>
+
+                <!-- Coluna: Feedback Geral -->
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h3 class="text-xl font-semibold mb-4 text-sky-700">Feedback Geral sobre o Evento</h3>
+                    <div id="generalFeedback" class="space-y-3 max-h-96 overflow-y-auto"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Dados extraídos da sua planilha, já formatados
+        const feedbackData = [
+            { "Satisfacao": 5, "Gostou": "as projeções, possibilidades e futuro", "Nota_PP": 4.4, "Melhorar_PP": null, "Nota_Op": 5, "Melhorar_Op": null, "Nota_Com": 4, "Melhorar_Com": null, "Nota_Mon": 5, "Melhorar_Mon": null, "Nota_Owner": null, "Melhorar_Owner": null, "Feedback_Geral": null },
+            { "Satisfacao": 4, "Gostou": "Visão partner", "Nota_PP": 4, "Melhorar_PP": "Nada a dizer", "Nota_Op": 4, "Melhorar_Op": "Nada a dizer", "Nota_Com": 4, "Melhorar_Com": "Nada a dizer", "Nota_Mon": 4, "Melhorar_Mon": "Nada a dizer", "Nota_Owner": 5, "Melhorar_Owner": "Nada a dizer", "Feedback_Geral": "Ser o mais objetivo possivel" },
+            { "Satisfacao": 5, "Gostou": "A perspectiva do futuro com o modelo de partnership", "Nota_PP": 5, "Melhorar_PP": "Não tenho acréscimos", "Nota_Op": 5, "Melhorar_Op": "Sem apontamentos", "Nota_Com": 5, "Melhorar_Com": "Sem apontamentos", "Nota_Mon": 4, "Melhorar_Mon": "Apostar quais produtos foram vendidos", "Nota_Owner": 5, "Melhorar_Owner": "Sem apontamentos", "Feedback_Geral": "Não" },
+            { "Satisfacao": 5, "Gostou": "Looking ahead", "Nota_PP": 4, "Melhorar_PP": "Organograma é apresentado no all hands, talvez apresentar o organograma considerando o Headcount seria mais interessante", "Nota_Op": 5, "Melhorar_Op": "Dessa vez foi simples mas entendemos que foi pelo tema que viria depois", "Nota_Com": 5, "Melhorar_Com": "Crescimento crescimento e crescimento", "Nota_Mon": 5, "Melhorar_Mon": "Bacana", "Nota_Owner": 5, "Melhorar_Owner": "Os melhores sempre são sobre o tema partnership", "Feedback_Geral": "Nao" },
+            { "Satisfacao": 5, "Gostou": "Da visão de futuro", "Nota_PP": 5, "Melhorar_PP": "Perfeito", "Nota_Op": 5, "Melhorar_Op": "Perfeito", "Nota_Com": 5, "Melhorar_Com": "Perfeito", "Nota_Mon": 5, "Melhorar_Mon": "Perfeito", "Nota_Owner": 5, "Melhorar_Owner": "Perfeito", "Feedback_Geral": "Acho que poderíamos aproveitar e utilizar o pós para intensificar os momentos de confraternização! Acho pouco" },
+            { "Satisfacao": 5, "Gostou": "Visão de futuro (partnership)", "Nota_PP": 4, "Melhorar_PP": "Dress code", "Nota_Op": 4, "Melhorar_Op": null, "Nota_Com": 4, "Melhorar_Com": null, "Nota_Mon": 4, "Melhorar_Mon": null, "Nota_Owner": 4, "Melhorar_Owner": null, "Feedback_Geral": "Pessoal deve fazer menos barulho ao ir na cozinha e ficar mais atento ao monthly da matriz." },
+            { "Satisfacao": 5, "Gostou": "Sobre ser sócio da empresa", "Nota_PP": 5, "Melhorar_PP": "Nada, excelente", "Nota_Op": 5, "Melhorar_Op": "Nada, excelente", "Nota_Com": 5, "Melhorar_Com": "Excelente", "Nota_Mon": 5, "Melhorar_Mon": "Excelente", "Nota_Owner": 5, "Melhorar_Owner": "Excelente", "Feedback_Geral": "No" },
+            { "Satisfacao": 5, "Gostou": "Partnership", "Nota_PP": 5, "Melhorar_PP": "Nada", "Nota_Op": 5, "Melhorar_Op": "Nada", "Nota_Com": 5, "Melhorar_Com": "Nada", "Nota_Mon": 5, "Melhorar_Mon": "Nada", "Nota_Owner": 5, "Melhorar_Owner": "Muito boa", "Feedback_Geral": "Gostei muito do partnership" },
+            { "Satisfacao": 5, "Gostou": "Muito bom", "Nota_PP": 5, "Melhorar_PP": "Muito bom", "Nota_Op": 5, "Melhorar_Op": "Muito bom", "Nota_Com": 5, "Melhorar_Com": "Muito bom", "Nota_Mon": 5, "Melhorar_Mon": "Muito bom", "Nota_Owner": 4, "Melhorar_Owner": "Top demais, achava caminho para o partnership muito vago anteriormente agora consegui visualizar claramente como funciona o processo para alguém se tornar sócio", "Feedback_Geral": "Muito bom" }
+        ];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            processData(feedbackData);
+        });
+
+        function calculateAverage(data, key) {
+            const values = data.map(item => item[key]).filter(val => typeof val === 'number');
+            if (values.length === 0) return 0;
+            const sum = values.reduce((acc, val) => acc + val, 0);
+            return (sum / values.length).toFixed(1);
+        }
+
+        function renderFeedback(containerId, data, key, title = null) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            data.forEach(item => {
+                const feedbackText = item[key];
+                if (feedbackText && typeof feedbackText === 'string' && !['não', 'nao', 'no'].includes(feedbackText.toLowerCase().trim())) {
+                    const div = document.createElement('div');
+                    div.className = 'feedback-card';
+                    let content = `<p>"${feedbackText}"</p>`;
+                    if(title){
+                        content = `<strong class="text-gray-600">${title}</strong>` + content;
+                    }
+                    div.innerHTML = content;
+                    container.appendChild(div);
+                }
+            });
+             if (container.innerHTML === ''){
+                 container.innerHTML = '<p class="text-gray-500 italic">Nenhum feedback detalhado foi fornecido.</p>';
+             }
+        }
+        
+        function renderAllImprovements(containerId, data, areas) {
+            const container = document.getElementById(containerId);
+            container.innerHTML = '';
+            let hasFeedback = false;
+            areas.forEach(area => {
+                 data.forEach(item => {
+                    const feedbackText = item[area.improveKey]; // <-- FIX: Changed from area.key to area.improveKey
+                     if (feedbackText && typeof feedbackText === 'string' && !['nada', 'nada a dizer', 'perfeito', 'sem apontamentos', 'não tenho acréscimos', 'muito bom', 'nada, excelente', 'excelente'].includes(feedbackText.toLowerCase().trim())) {
+                        hasFeedback = true;
+                        const div = document.createElement('div');
+                        div.className = 'feedback-card';
+                        div.innerHTML = `<strong class="text-gray-600">${area.label}:</strong><p>"${feedbackText}"</p>`;
+                        container.appendChild(div);
+                    }
+                 });
+            });
+            if(!hasFeedback){
+                container.innerHTML = '<p class="text-gray-500 italic">Nenhum ponto de melhoria específico foi sugerido.</p>';
+            }
+        }
+
+        function processData(data) {
+            // --- Cálculos para KPIs ---
+            document.getElementById('totalResponses').textContent = data.length;
+            document.getElementById('avgSatisfaction').textContent = calculateAverage(data, 'Satisfacao');
+
+            const areas = [
+                { label: 'P&P', key: 'Nota_PP', improveKey: 'Melhorar_PP' },
+                { label: 'Operação', key: 'Nota_Op', improveKey: 'Melhorar_Op' },
+                { label: 'Comercial', key: 'Nota_Com', improveKey: 'Melhorar_Com' },
+                { label: 'Monetização', key: 'Nota_Mon', improveKey: 'Melhorar_Mon' },
+                { label: 'Owner Talk', key: 'Nota_Owner', improveKey: 'Melhorar_Owner' }
+            ];
+
+            const averageRatings = areas.map(area => calculateAverage(data, area.key));
+
+            // --- Renderizar Gráfico ---
+            const ctx = document.getElementById('ratingsChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: areas.map(area => area.label),
+                    datasets: [{
+                        label: 'Nota Média',
+                        data: averageRatings,
+                        backgroundColor: [
+                            'rgba(59, 130, 246, 0.7)',
+                            'rgba(16, 185, 129, 0.7)',
+                            'rgba(239, 68, 68, 0.7)',
+                            'rgba(245, 158, 11, 0.7)',
+                            'rgba(139, 92, 246, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgba(59, 130, 246, 1)',
+                            'rgba(16, 185, 129, 1)',
+                            'rgba(239, 68, 68, 1)',
+                            'rgba(245, 158, 11, 1)',
+                            'rgba(139, 92, 246, 1)'
+                        ],
+                        borderWidth: 1,
+                        borderRadius: 5,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 5,
+                            grid: {
+                                color: '#e5e7eb'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return ` Média: ${context.raw}`;
+                                }
+                            }
+                        },
+                        datalabels: {
+                            anchor: 'end',
+                            align: 'top',
+                            font: {
+                                weight: 'bold',
+                                size: 14
+                            },
+                            color: '#374151'
+                        }
+                    }
+                },
+                plugins: [ChartDataLabels]
+            });
+            
+            // --- Renderizar Feedbacks Qualitativos ---
+            renderFeedback('positiveFeedback', data, 'Gostou');
+            renderFeedback('generalFeedback', data, 'Feedback_Geral');
+            renderAllImprovements('improvementFeedback', data, areas);
+
+        }
+    </script>
+</body>
+</html>
+
